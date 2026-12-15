@@ -255,8 +255,8 @@
     "_comment": "min_relevance_score: 1-10. Raise to 7-8 for stricter filtering, lower to 5 for broader."
   },
   "profile": {
-    "degree": "Master of IT (AI) student in Sydney with a completed Computer Science degree",
-    "visa": "Student visa: internships in breaks, part-time up to 48 hours per fortnight in term",
+    "degree": "Describe your degree or experience level",
+    "visa": "Describe your work rights, e.g. full working rights, or part-time only",
     "target_roles": [
       "AI Engineer",
       "Machine Learning Engineer",

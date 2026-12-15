@@ -44,10 +44,10 @@ Core skills: {core_skills}.
 NOT targeting: {not_target}.
 
 IMPORTANT scoring rules:
-- Score ≤ 4 for gig/contractor platform work (Alignerr, Outlier, Scale AI, Remotasks, Surge AI, DataAnnotation, etc.) — these do not count as skilled employment for PR pathways and offer no career development.
+- Score ≤ 4 for gig/contractor platform work (Alignerr, Outlier, Scale AI, Remotasks, Surge AI, DataAnnotation, etc.). They offer no employer relationship or career development.
 - Score ≤ 4 for any role that is clearly freelance/gig with no employer relationship.
 - Prefer internship and genuine part-time employment at real companies. Score these higher.
-- AI-first (8 Dec 2026): any AI-related role is top tier, including AI combined with another field. Score AI + property/real estate or AI + e-commerce/retail roles higher: the candidate has real work in both.
+- Any AI-related role is top tier, including AI combined with another field.
 - Plain software engineering, data analyst or general IT roles with no AI focus are second tier: score them at most 6.
 - Score ≤ 6 means not worth the candidate's time.
 Reply with a JSON array only — no prose, no markdown fences.

@@ -1,66 +1,72 @@
 # AI Job Search Pipeline
 
-A Python pipeline that pulls Australian job listings from several sources, removes duplicates, uses a small LLM to drop roles I'm not eligible for, and uses a stronger LLM to score the rest against my profile, then emails me a shortlist.
+A Python pipeline that collects Australian job ads from several sources, removes duplicates, uses a small LLM to drop roles that fail hard eligibility rules, and uses a stronger LLM to score the rest against a candidate profile. The shortlist arrives by email.
 
-I built it because job hunting as an international student means wading through hundreds of listings that say "citizens or PR only". Doing that first pass by hand took about an hour per search session.
+Searching and filtering by hand took about an hour per session, and most of that time went on ads I could not apply for. This pipeline does that first pass.
 
-**Results (22 Aug – 14 Nov 2026):** 705 unique listings screened → 19 shortlisted → 7 of my 14 applications in that period came from this pipeline. Total API spend: about AUD 15.
+## Results
+
+Measured from the pipeline's own logs, 22 August to 14 November 2026:
+
+| | |
+|---|---|
+| Unique listings screened | 705 |
+| Shortlisted (score above 6 of 10) | 19 |
+| My applications that came from the shortlist | 7 of 14 |
+| Total API cost | about AUD 15 |
 
 ## How it works
 
 ```mermaid
 flowchart LR
-    A[Scout<br/>Adzuna API · GradConnection · LinkedIn via JobSpy · Exa] --> B[Deduplicate<br/>hashed IDs vs. seen list]
-    M[Manual inbox<br/>add_job.py] --> B
-    B --> C[Filter<br/>Claude Haiku<br/>hard eligibility rules]
-    C --> D[Score 1–10<br/>Claude Sonnet<br/>fit vs. profile]
-    D --> E[Company briefs<br/>Exa]
-    E --> F[Email shortlist<br/>Gmail SMTP]
-    D -. results per keyword .-> K[Keyword engine<br/>weekly refresh]
-    K -. new search terms .-> A
+    A[Collect<br/>Adzuna, GradConnection,<br/>LinkedIn, Exa] --> B[Deduplicate<br/>hashed IDs]
+    M[Manual inbox] --> B
+    B --> C[Filter<br/>small model,<br/>hard rules]
+    C --> D[Score 1 to 10<br/>stronger model]
+    D --> E[Email shortlist]
+    D -. results per keyword .-> K[Keyword engine]
+    K -. weekly new terms .-> A
 ```
 
-| Step | File | What it does |
+| Stage | File | What it does |
 |---|---|---|
-| 1. Scout | `scout.py` | Queries each enabled source and normalises every listing to one schema. Skips category pages and listings with no company. |
-| 2. Deduplicate | `orchestrator.py`, `state.py` | Each listing gets a stable ID (hash of source + URL). Anything already seen is dropped **before** any paid API call. |
-| 3. Filter | `screener.py` | Claude Haiku classifies jobs PASS/DROP in batches of 10 against hard rules from `config.json` (citizenship/PR only, PhD only, wrong location, full-time ongoing). |
-| 4. Score | `screener.py` | Claude Sonnet scores the survivors 1–10 in batches of 8 and returns structured JSON: score, why it fits, a work-rights flag. |
-| 5. Brief + notify | `screener.py`, `notifier.py` | Adds a short company brief for each shortlisted role and emails the list. |
-| Feedback loop | `keyword_generator.py` | Tracks found / passed / shortlisted per search keyword (54 clusters so far) and asks the LLM for new terms once a week, steering searches toward keywords that produce shortlisted roles. |
+| Collect | `scout.py` | Queries each enabled source and maps every ad to one schema. Drops category pages and ads with no company. |
+| Deduplicate | `orchestrator.py`, `state.py` | Gives each ad a stable ID from a hash of source and URL, and drops anything seen before any paid API call. |
+| Filter | `screener.py` | Sends ads in batches of 10 to a small model that returns PASS or DROP against rules in `config.json` (for example PhD only, wrong location, ongoing full-time). |
+| Score | `screener.py` | Sends survivors in batches of 8 to a stronger model that returns a score, a reason and an eligibility flag as JSON. |
+| Notify | `notifier.py` | Adds a short company brief to each shortlisted role and emails the list. |
+| Learn | `keyword_generator.py` | Records found, passed and shortlisted counts for each of 54 search keyword clusters and refreshes the search terms weekly, favouring the ones that produce shortlisted roles. |
 
-Everything that changes between runs (sources, searches, filters, profile, models) lives in `config.json`, so changing targets never means touching code.
+Sources, searches, filters, profile and models all live in `config.json`, so changing targets never means changing code.
 
 ## Design decisions
 
-- **Cheap model for bulk work, strong model only where judgement matters.** Most listings fail a hard rule, so Haiku handles the filter. Sonnet only sees what passes.
-- **Dedup before every paid call.** A listing is never screened or paid for twice.
-- **Batching.** 8–10 jobs per request instead of one call per job.
-- **Zero-API live mode.** `python3 orchestrator.py --live` scouts and deduplicates only, then saves `live_jobs.json` so screening can be done interactively on a flat-rate plan. Paid API calls are kept to unattended scheduled runs.
-- **Flat JSON from the model.** Nested output fields proved unreliable, so every field the model returns is a plain string or integer.
+- **Model routing.** Most ads fail a hard rule, so the cheap model does the bulk filtering and the stronger model only sees the survivors.
+- **Deduplication before any paid call.** No ad is screened or paid for twice.
+- **Batching.** One request covers 8 to 10 ads instead of one request per ad.
+- **No-cost live mode.** `--live` collects and deduplicates only, then saves the ads to a file for screening in an interactive session. Paid calls are reserved for scheduled runs.
+- **Flat JSON output.** Nested fields from the model proved unreliable, so every returned field is a plain string or number.
 
-## What went wrong (and the fix)
+## Known issue
 
-In September 2026 the API credit ran out mid-run. The filter **failed open**: listings were marked as seen without being screened, and nothing alerted me for weeks. 294 listings were lost that way.
-
-The lesson: fail closed on billing or auth errors, send an alert email, and only mark a job as seen once it has actually been screened. That fix is next on the list.
+In September 2026 the API credit ran out during scheduled runs. The filter failed open, so 294 ads were marked as seen without being screened, and nothing raised an alert. The planned fix is to stop on billing or authentication errors, send an alert email, and mark an ad as seen only after it has been screened.
 
 ## Run it
 
-Requires Python 3.10+.
+Python 3.10 or later.
 
 ```bash
 pip install -r requirements.txt
-cp config.example.json config.json            # set your profile, searches and filters
-cp .env.example .env                          # add your API keys
+cp config.example.json config.json            # profile, searches and filters
+cp .env.example .env                          # API keys
 cp manual_inbox.example.json manual_inbox.json
 
-python3 orchestrator.py --live   # scout + dedup only, no LLM calls
+python3 orchestrator.py --live   # collect and deduplicate only, no LLM calls
 python3 orchestrator.py          # full run: filter, score, email
-python3 test_pipeline.py         # tests for the deterministic parts (IDs, filters, parsing, state)
+python3 test_pipeline.py         # tests for IDs, filters, parsing and state
 ```
 
-Add a job you found elsewhere (newsletter, referral) to the next run:
+To add an ad found elsewhere, such as a newsletter or referral, to the next run:
 
 ```bash
 python3 add_job.py --company "Example" --role "AI Intern" --url "https://..." --type internship
@@ -68,14 +74,10 @@ python3 add_job.py --company "Example" --role "AI Intern" --url "https://..." --
 
 ## Stack
 
-Python · Anthropic API (Claude Haiku, Claude Sonnet) · Adzuna API · JobSpy · BeautifulSoup · Exa · Firecrawl · Gmail SMTP · Windows Task Scheduler + WSL for scheduled runs
+Python, Anthropic API (Claude Haiku and Sonnet), Adzuna API, JobSpy, BeautifulSoup, Exa, Firecrawl, Gmail SMTP, Windows Task Scheduler with WSL, Claude Code
 
 ## Limits
 
-- No measured precision: shortlists were judged by hand and there is no labelled test set.
-- Scraping-based sources depend on each site's terms of use and page layout.
-- My private copy also tailors resumes at the Word XML level and drafts cover letters. Those modules hold personal resume content, so they are not included here.
-
-## How it was built
-
-I designed the pipeline, set every rule, target and cost limit, wrote the configuration and reviewed each change. The Python was written with Claude Code, and problems were debugged together.
+- Precision is not measured. Shortlists were judged by hand and there is no labelled test set.
+- Scraped sources depend on each site's layout and terms of use.
+- My private version also tailors resumes and drafts cover letters. Those modules contain personal resume content and are not included here.
