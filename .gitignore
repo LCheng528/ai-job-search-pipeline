@@ -1,0 +1,8 @@
+.env
+config.json
+manual_inbox.json
+live_jobs.json
+state/
+*.log
+__pycache__/
+.pytest_cache/

@@ -1,0 +1,285 @@
+{
+  "schedule": {
+    "frequency_days": 3,
+    "notification_email": "you@example.com",
+    "notification_from": "sender@gmail.com"
+  },
+  "sources": [
+    {
+      "id": "adzuna_au",
+      "type": "adzuna_api",
+      "enabled": true,
+      "_comment": "Adzuna AU aggregates SEEK + Indeed + others. Register free at developer.adzuna.com. Set ADZUNA_APP_ID and ADZUNA_APP_KEY env vars."
+    },
+    {
+      "id": "indeed_au",
+      "type": "indeed_mcp",
+      "enabled": false,
+      "country_code": "AU",
+      "location": "Sydney",
+      "_comment": "Legacy MCP source — disabled in Python loop (use adzuna_au instead)"
+    },
+    {
+      "id": "seek_au",
+      "type": "nimble_seek",
+      "enabled": false,
+      "base_url": "https://www.seek.com.au",
+      "_comment": "Legacy MCP source — disabled in Python loop (use adzuna_au instead)"
+    },
+    {
+      "id": "gradconnection_au",
+      "type": "gradconnection_scrape",
+      "enabled": true,
+      "_comment": "GradConnection AU — IT internships and grad jobs in Sydney. No API key needed."
+    },
+    {
+      "id": "wellfound_au",
+      "type": "nimble_general",
+      "enabled": false,
+      "base_url": "https://wellfound.com/location/sydney",
+      "_comment": "Australian startup jobs. Enable when ready to add this source."
+    },
+    {
+      "id": "linkedin_mcp",
+      "type": "linkedin_mcp",
+      "enabled": false,
+      "_comment": "Reserved slot. No LinkedIn MCP exists yet — enable when/if it becomes available."
+    },
+    {
+      "id": "exa_startup_boards",
+      "type": "exa_search",
+      "enabled": false,
+      "_comment": "Exa-powered search across startup job boards. Enable for broader startup coverage."
+    },
+    {
+      "id": "exa_startup_au",
+      "type": "exa_startup",
+      "enabled": true,
+      "_comment": "Exa Python SDK searching startup ATS platforms (Wellfound, Lever, Greenhouse, Workable). Covers mid-size/startup Sydney AI roles that Adzuna and LinkedIn miss. SEEK individual pages are not indexable. Free: 1000 searches/month (~250 used). Set EXA_API_KEY env var. Register at exa.ai."
+    },
+    {
+      "id": "jobspy_au",
+      "type": "jobspy",
+      "enabled": true,
+      "_comment": "LinkedIn direct scraping via python-jobspy. No API key. Setup: pip install python-jobspy && playwright install chromium. Adds LinkedIn coverage not in Adzuna."
+    },
+    {
+      "id": "serpapi_au",
+      "type": "serpapi_google_jobs",
+      "enabled": false,
+      "_comment": "DISABLED — SerpAPI Google Jobs engine has no AU support (returns 0 results). SerpAPI regular Google engine also can't surface individual SEEK job pages (JS-rendered, anti-bot). Phase B replacement: Exa Python SDK (exa-py) — indexes dynamic content and returns individual SEEK URLs. Set EXA_API_KEY env var when implementing."
+    }
+  ],
+  "searches": [
+    {
+      "keywords": "artificial intelligence engineer intern",
+      "job_type": "internship",
+      "enabled": true
+    },
+    {
+      "keywords": "machine learning engineer intern",
+      "job_type": "internship",
+      "enabled": true
+    },
+    {
+      "keywords": "AI research intern",
+      "job_type": "internship",
+      "enabled": true
+    },
+    {
+      "keywords": "applied AI intern",
+      "job_type": "internship",
+      "enabled": true
+    },
+    {
+      "keywords": "AI engineer part time",
+      "job_type": "parttime",
+      "enabled": true
+    },
+    {
+      "keywords": "machine learning part time",
+      "job_type": "parttime",
+      "enabled": true
+    },
+    {
+      "keywords": "AI developer contract",
+      "job_type": "contract",
+      "enabled": false
+    },
+    {
+      "keywords": "graduate AI engineer Sydney",
+      "job_type": "",
+      "enabled": true
+    },
+    {
+      "keywords": "machine learning graduate Sydney",
+      "job_type": "",
+      "enabled": true
+    },
+    {
+      "keywords": "AI engineer startup Sydney",
+      "job_type": "",
+      "enabled": true
+    },
+    {
+      "keywords": "machine learning engineer casual",
+      "job_type": "casual",
+      "enabled": true
+    },
+    {
+      "keywords": "AI engineer contractor remote",
+      "job_type": "contract",
+      "enabled": false
+    },
+    {
+      "keywords": "computer vision engineer Sydney",
+      "job_type": "",
+      "enabled": true
+    },
+    {
+      "keywords": "computer vision intern",
+      "job_type": "internship",
+      "enabled": false
+    },
+    {
+      "keywords": "NLP engineer intern",
+      "job_type": "internship",
+      "enabled": false
+    },
+    {
+      "keywords": "generative AI engineer Sydney",
+      "job_type": "",
+      "enabled": true
+    },
+    {
+      "keywords": "LLM engineer Sydney",
+      "job_type": "",
+      "enabled": true
+    },
+    {
+      "keywords": "AI agent developer",
+      "job_type": "",
+      "enabled": true
+    },
+    {
+      "keywords": "AI automation specialist",
+      "job_type": "",
+      "enabled": true
+    },
+    {
+      "keywords": "AI implementation specialist",
+      "job_type": "",
+      "enabled": true
+    },
+    {
+      "keywords": "prompt engineer",
+      "job_type": "",
+      "enabled": true
+    },
+    {
+      "keywords": "AI product analyst",
+      "job_type": "",
+      "enabled": true
+    },
+    {
+      "keywords": "AI intern Sydney",
+      "job_type": "internship",
+      "enabled": true
+    },
+    {
+      "keywords": "AI proptech Sydney",
+      "job_type": "",
+      "enabled": true
+    },
+    {
+      "keywords": "real estate AI",
+      "job_type": "",
+      "enabled": true
+    },
+    {
+      "keywords": "AI ecommerce Sydney",
+      "job_type": "",
+      "enabled": true
+    },
+    {
+      "keywords": "AI retail technology",
+      "job_type": "",
+      "enabled": true
+    }
+  ],
+  "keyword_refresh_days": 7,
+  "_keyword_refresh_comment": "How often (in days) Sonnet regenerates search keywords. Default 7. Increase to save API costs, decrease for faster adaptation to market changes.",
+  "auto_prepare": false,
+  "filters": {
+    "block_keywords": [
+      "australian citizen",
+      "permanent resident",
+      "citizenship required",
+      "pr required",
+      "must be citizen",
+      "security clearance",
+      "(phd)",
+      "phd candidate",
+      "phd student",
+      "phd only",
+      "pursuing a phd",
+      "doctoral",
+      "honours program",
+      "honours degree required",
+      "hons required",
+      "alignerr",
+      "outlier.ai",
+      "scale ai",
+      "remotasks",
+      "surge ai",
+      "dataannotation",
+      "appen",
+      "lionbridge",
+      "ai data trainer",
+      "ai training tasks"
+    ],
+    "block_companies": [
+      "Example Corp"
+    ],
+    "allowed_job_types": [
+      "internship",
+      "part_time",
+      "parttime",
+      "contract",
+      "casual",
+      "contractor"
+    ],
+    "block_fulltime_ongoing": true,
+    "require_sydney_or_remote": true,
+    "min_relevance_score": 6,
+    "_comment": "min_relevance_score: 1-10. Raise to 7-8 for stricter filtering, lower to 5 for broader."
+  },
+  "profile": {
+    "degree": "Master of IT (AI) student in Sydney with a completed Computer Science degree",
+    "visa": "Student visa: internships in breaks, part-time up to 48 hours per fortnight in term",
+    "target_roles": [
+      "AI Engineer",
+      "Machine Learning Engineer",
+      "Applied AI",
+      "AI Automation Developer"
+    ],
+    "not_target": [
+      "Generic software engineer",
+      "DevOps",
+      "Gig/contractor platform work"
+    ],
+    "core_skills": [
+      "Python",
+      "PyTorch",
+      "scikit-learn",
+      "SQL",
+      "Pandas",
+      "LLM APIs"
+    ]
+  },
+  "screener": {
+    "model_for_bulk_filter": "claude-haiku-4-5-20251001",
+    "model_for_scoring": "claude-sonnet-4-6",
+    "_comment": "Haiku for cheap yes/no eligibility checks. Sonnet for nuanced fit scoring. Swap models here freely."
+  }
+}
