@@ -1,12 +1,12 @@
 """
-state.py — local JSON state for the job search loop.
+Local JSON state for the job search loop.
 Persists seen job IDs and last-run date across runs.
 """
 import json
 from datetime import date
 from pathlib import Path
 
-STATE_FILE = Path(__file__).parent / "state" / "jobs_seen.json"
+STATE_FILE = Path(__file__).resolve().parent.parent / "state" / "jobs_seen.json"
 
 
 def load() -> dict:

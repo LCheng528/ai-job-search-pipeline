@@ -17,20 +17,20 @@
       "enabled": false,
       "country_code": "AU",
       "location": "Sydney",
-      "_comment": "Legacy MCP source — disabled in Python loop (use adzuna_au instead)"
+      "_comment": "Disabled. Use adzuna_au instead"
     },
     {
       "id": "seek_au",
       "type": "nimble_seek",
       "enabled": false,
       "base_url": "https://www.seek.com.au",
-      "_comment": "Legacy MCP source — disabled in Python loop (use adzuna_au instead)"
+      "_comment": "Disabled. Use adzuna_au instead"
     },
     {
       "id": "gradconnection_au",
       "type": "gradconnection_scrape",
       "enabled": true,
-      "_comment": "GradConnection AU — IT internships and grad jobs in Sydney. No API key needed."
+      "_comment": "GradConnection AU: IT internships and grad jobs in Sydney. No API key needed."
     },
     {
       "id": "wellfound_au",
@@ -43,7 +43,7 @@
       "id": "linkedin_mcp",
       "type": "linkedin_mcp",
       "enabled": false,
-      "_comment": "Reserved slot. No LinkedIn MCP exists yet — enable when/if it becomes available."
+      "_comment": "Reserved slot, disabled. No LinkedIn source is implemented."
     },
     {
       "id": "exa_startup_boards",
@@ -67,7 +67,7 @@
       "id": "serpapi_au",
       "type": "serpapi_google_jobs",
       "enabled": false,
-      "_comment": "DISABLED — SerpAPI Google Jobs engine has no AU support (returns 0 results). SerpAPI regular Google engine also can't surface individual SEEK job pages (JS-rendered, anti-bot). Phase B replacement: Exa Python SDK (exa-py) — indexes dynamic content and returns individual SEEK URLs. Set EXA_API_KEY env var when implementing."
+      "_comment": "Disabled. SerpAPI Google Jobs returns no Australian results; the exa source covers this instead."
     }
   ],
   "searches": [

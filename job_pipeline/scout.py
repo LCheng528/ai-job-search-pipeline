@@ -1,21 +1,21 @@
 """
-scout.py — searches Australian job boards for AI roles in Sydney.
+Searches Australian job boards for AI roles in Sydney.
 
 Sources:
-  adzuna_au         — Adzuna AU API (aggregates SEEK + Indeed). Needs ADZUNA_APP_ID + ADZUNA_APP_KEY.
-  gradconnection_au — GradConnection AU (IT internships + grad jobs). No key needed.
-  jobspy_au         — LinkedIn direct scraping via python-jobspy. No API key. Needs: pip install python-jobspy && playwright install chromium
-  serpapi_au        — Google Jobs via SerpAPI (real individual listings). Needs SERPAPI_API_KEY. Free: 100/month.
+  adzuna_au         - Adzuna AU API (aggregates SEEK + Indeed). Needs ADZUNA_APP_ID + ADZUNA_APP_KEY.
+  gradconnection_au - GradConnection AU (IT internships + grad jobs). No key needed.
+  jobspy_au         - LinkedIn direct scraping via python-jobspy. No API key. Needs: pip install python-jobspy && playwright install chromium
+  serpapi_au        - Google Jobs via SerpAPI (real individual listings). Needs SERPAPI_API_KEY. Free: 100/month.
 
 Job schema returned:
-  id       — unique string
-  title    — role title
-  company  — company name
-  location — location string
-  type     — internship | part_time | contract | casual | full_time | graduate
-  summary  — short description (plain text)
-  url      — apply link
-  source   — "adzuna" | "gradconnection" | "manual" | "jobspy_linkedin" | "serpapi"
+  id       - unique string
+  title    - role title
+  company  - company name
+  location - location string
+  type     - internship | part_time | contract | casual | full_time | graduate
+  summary  - short description (plain text)
+  url      - apply link
+  source   - "adzuna" | "gradconnection" | "manual" | "jobspy_linkedin" | "serpapi"
 """
 import hashlib
 import logging
@@ -82,7 +82,7 @@ def search_adzuna(keywords: str, job_type: str, max_results: int = 20) -> list:
     app_id = os.environ.get("ADZUNA_APP_ID")
     app_key = os.environ.get("ADZUNA_APP_KEY")
     if not app_id or not app_key:
-        log.warning("ADZUNA_APP_ID / ADZUNA_APP_KEY not set — skipping Adzuna.")
+        log.warning("ADZUNA_APP_ID / ADZUNA_APP_KEY not set - skipping Adzuna.")
         return []
 
     params = {
@@ -118,7 +118,7 @@ def search_adzuna(keywords: str, job_type: str, max_results: int = 20) -> list:
             })
     except requests.HTTPError as e:
         if e.response is not None and e.response.status_code == 401:
-            log.error("Adzuna: invalid credentials — check ADZUNA_APP_ID / ADZUNA_APP_KEY")
+            log.error("Adzuna: invalid credentials - check ADZUNA_APP_ID / ADZUNA_APP_KEY")
         else:
             log.warning(f"Adzuna search failed [{keywords}]: {e}")
     except Exception as e:
@@ -157,7 +157,7 @@ def search_gradconnection(max_results: int = 40) -> list:
                 seen_urls.add(job_url)
 
                 title = a.get_text(strip=True)
-                # Extract company name from URL slug: /employers/canva/jobs/... → "Canva"
+                # Extract company name from URL slug: /employers/canva/jobs/... -> "Canva"
                 m = re.search(r"/employers/([^/]+)/jobs/", href)
                 company = m.group(1).replace("-", " ").title() if m else ""
 
@@ -191,7 +191,7 @@ def search_jobspy(keywords: str, location: str = "Sydney, NSW, Australia", max_r
     try:
         from jobspy import scrape_jobs
     except ImportError:
-        log.warning("python-jobspy not installed — skipping LinkedIn. Run: pip install python-jobspy")
+        log.warning("python-jobspy not installed - skipping LinkedIn. Run: pip install python-jobspy")
         return []
     try:
         df = scrape_jobs(
@@ -294,7 +294,7 @@ def search_exa_startups(keywords: str, api_key: str, max_results: int = 10) -> l
     try:
         from exa_py import Exa
     except ImportError:
-        log.warning("exa-py not installed — skipping Exa startups. Run: pip install exa-py")
+        log.warning("exa-py not installed - skipping Exa startups. Run: pip install exa-py")
         return []
     try:
         exa = Exa(api_key=api_key)
@@ -307,7 +307,7 @@ def search_exa_startups(keywords: str, api_key: str, max_results: int = 10) -> l
         jobs = []
         for r in results.results:
             url = r.url or ""
-            # Drop category/listing pages — keep only individual job URLs
+            # Drop category/listing pages - keep only individual job URLs
             if "wellfound.com" in url and not re.search(r"/jobs/\d+", url):
                 continue
             if re.search(r"greenhouse\.io/[^/]+$", url):
@@ -361,7 +361,7 @@ def run_searches(config: dict, extra_searches: list | None = None) -> tuple[list
     Run all enabled searches.
 
     extra_searches: AI-generated keyword clusters to merge with config searches.
-    Returns (jobs, keyword_map) where keyword_map maps job_id → keyword that first found it.
+    Returns (jobs, keyword_map) where keyword_map maps job_id -> keyword that first found it.
     """
     sources = {s["id"] for s in config.get("sources", []) if s.get("enabled")}
 
@@ -372,7 +372,7 @@ def run_searches(config: dict, extra_searches: list | None = None) -> tuple[list
 
     all_jobs: list = []
     seen_ids: set = set()
-    keyword_map: dict = {}  # job_id → keyword cluster that first found it
+    keyword_map: dict = {}  # job_id -> keyword cluster that first found it
 
     def _add(job: dict, keyword: str):
         if job["id"] not in seen_ids:
@@ -402,11 +402,11 @@ def run_searches(config: dict, extra_searches: list | None = None) -> tuple[list
             for job in search_jobspy(kw):
                 _add(job, kw)
 
-    # Exa startup ATS boards: Wellfound, Lever, Greenhouse, Workable — mid-size/startup roles
+    # Exa startup ATS boards: Wellfound, Lever, Greenhouse, Workable - mid-size/startup roles
     if "exa_startup_au" in sources:
         exa_key = os.environ.get("EXA_API_KEY", "")
         if not exa_key:
-            log.warning("EXA_API_KEY not set — skipping Exa startup source.")
+            log.warning("EXA_API_KEY not set - skipping Exa startup source.")
         else:
             for search in all_searches:
                 kw = search["keywords"]
@@ -417,7 +417,7 @@ def run_searches(config: dict, extra_searches: list | None = None) -> tuple[list
     if "serpapi_au" in sources:
         api_key = os.environ.get("SERPAPI_API_KEY", "")
         if not api_key:
-            log.warning("SERPAPI_API_KEY not set — skipping SerpAPI source.")
+            log.warning("SERPAPI_API_KEY not set - skipping SerpAPI source.")
         else:
             for search in all_searches:
                 kw = search["keywords"]

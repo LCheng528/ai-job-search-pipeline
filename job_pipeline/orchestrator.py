@@ -1,16 +1,16 @@
 """
-orchestrator.py — AI Job Search Loop entry point.
+AI Job Search Loop entry point.
 
 TWO MODES:
 
-  OVERNIGHT (default) — full pipeline, bills Anthropic API, sends email:
-    python3 orchestrator.py
+  FULL (default): whole pipeline, bills Anthropic API, sends email:
+    python -m job_pipeline
 
-  LIVE SESSION — scouts only, zero API calls, saves live_jobs.json for
-    Claude to screen interactively in this Claude Code session (Pro plan):
-    python3 orchestrator.py --live
+  LIVE: collect and deduplicate only, no LLM calls, saves live_jobs.json
+    for manual review:
+    python -m job_pipeline --live
 
-Overnight pipeline:
+Full pipeline:
   1. Load config + local state
   2. Keyword refresh (Sonnet, every 7 days)
   3. Scout: Adzuna + GradConnection + JobSpy + Exa
@@ -19,19 +19,19 @@ Overnight pipeline:
   5b. Firecrawl enrichment (thin JD summaries)
   5c. Screener Phase 2: Haiku/Sonnet scores remaining jobs 1-10
   6. Persist new IDs to local state
-  7. Company briefs via Exa (Phase C)
+  7. Company briefs via Exa
   8. Notifier: email shortlist via Gmail SMTP
 
-Live mode exits after step 4 — no Anthropic API calls, no email.
+Live mode exits after step 4 - no Anthropic API calls, no email.
 
 Required env vars (overnight only):
-  ANTHROPIC_API_KEY     — get at console.anthropic.com
-  GMAIL_APP_PASSWORD    — Gmail 2FA app password for SMTP sending
+  ANTHROPIC_API_KEY     - get at console.anthropic.com
+  GMAIL_APP_PASSWORD    - Gmail 2FA app password for SMTP sending
 
 Optional env vars (both modes):
-  EXA_API_KEY           — for Exa startup source + company briefs
-  FIRECRAWL_API_KEY     — for JD enrichment
-  LOG_LEVEL             — DEBUG | INFO (default) | WARNING
+  EXA_API_KEY           - for Exa startup source + company briefs
+  FIRECRAWL_API_KEY     - for JD enrichment
+  LOG_LEVEL             - DEBUG | INFO (default) | WARNING
 """
 import argparse
 import json
@@ -40,11 +40,11 @@ import os
 import sys
 from pathlib import Path
 
-BASE_DIR = Path(__file__).parent
+BASE_DIR = Path(__file__).resolve().parent.parent  # repo root: config.json, .env, state/
 
 
 def _load_dotenv():
-    """Load .env file from the loop directory into os.environ (no extra packages needed)."""
+    """Load .env from the repo root into os.environ (no extra packages needed)."""
     env_file = BASE_DIR / ".env"
     if not env_file.exists():
         return
@@ -70,10 +70,10 @@ log = logging.getLogger("orchestrator")
 def _check_prereqs(live: bool = False) -> bool:
     ok = True
     if not live and not os.environ.get("ANTHROPIC_API_KEY"):
-        log.error("Missing ANTHROPIC_API_KEY — get one at console.anthropic.com")
+        log.error("Missing ANTHROPIC_API_KEY - get one at console.anthropic.com")
         ok = False
     if not live and not os.environ.get("GMAIL_APP_PASSWORD"):
-        log.warning("Missing GMAIL_APP_PASSWORD — loop will run but email won't send")
+        log.warning("Missing GMAIL_APP_PASSWORD - loop will run but email won't send")
     return ok
 
 
@@ -87,11 +87,9 @@ def run(live: bool = False):
     if not _check_prereqs(live=live):
         sys.exit(1)
 
-    import state as state_mod
-    import scout
-    import screener
-    import notifier
-    import keyword_generator as kw_gen
+    from job_pipeline import keyword_generator as kw_gen
+    from job_pipeline import notifier, scout, screener
+    from job_pipeline import state as state_mod
 
     client = None
     if not live:
@@ -104,10 +102,10 @@ def run(live: bool = False):
     seen_ids: set = set(state.get("seen_ids", []))
     log.info(f"State: {len(seen_ids)} jobs already seen.")
 
-    # ── 2. Keyword refresh (skipped in live mode — no API calls) ─────────────
+    # ── 2. Keyword refresh (skipped in live mode - no API calls) ─────────────
     generated_searches = []
     if not live and kw_gen.refresh_due(state, config):
-        log.info("Keyword refresh due — generating new search clusters with Sonnet...")
+        log.info("Keyword refresh due - generating new search clusters with Sonnet...")
         generated_searches = kw_gen.generate(config, state, client)
         state = state_mod.mark_keyword_refresh(state)
     else:
@@ -130,14 +128,14 @@ def run(live: bool = False):
 
     # ── 4. Deduplicate ────────────────────────────────────────────────────────
     new_jobs = [j for j in raw_jobs if j["id"] not in seen_ids]
-    log.info(f"Dedup: {len(raw_jobs)} raw → {len(new_jobs)} new.")
+    log.info(f"Dedup: {len(raw_jobs)} raw -> {len(new_jobs)} new.")
 
     if not new_jobs:
-        log.info("Nothing new — updating state and exiting.")
+        log.info("Nothing new - updating state and exiting.")
         state_mod.save(state_mod.mark_seen(state, [j["id"] for j in raw_jobs]))
         return
 
-    # ── LIVE MODE: save for interactive Claude screening, then exit ───────────
+    # ── LIVE MODE: save for manual review, then exit ───────────────────────────
     if live:
         live_file = BASE_DIR / "live_jobs.json"
         with open(live_file, "w") as f:
@@ -150,12 +148,11 @@ def run(live: bool = False):
             by_source[src] = by_source.get(src, 0) + 1
 
         print(f"\n{'='*55}")
-        print(f"LIVE MODE — {len(new_jobs)} new jobs found")
+        print(f"LIVE MODE - {len(new_jobs)} new jobs found")
         for src, count in sorted(by_source.items(), key=lambda x: -x[1]):
             print(f"  {src:30s} {count}")
-        print(f"\nSaved → loop/live_jobs.json")
+        print(f"\nSaved -> live_jobs.json")
         print(f"{'='*55}")
-        print('\nIn Claude Code: "screen live_jobs.json"')
         return
 
     # ── 5, 5b & 6. Screen ─────────────────────────────────────────────────────
@@ -189,16 +186,16 @@ def run(live: bool = False):
     if shortlist:
         kw_gen.record_shortlist(shortlist, keyword_map)
 
-    # ── 7c. Company briefs (Phase C) ──────────────────────────────────────────
+    # ── 7c. Company briefs ──────────────────────────────────────────
     exa_key = os.environ.get("EXA_API_KEY", "")
     if shortlist and exa_key:
-        log.info(f"Phase C: enriching company briefs for {len(shortlist)} shortlisted job(s)...")
+        log.info(f"Enriching company briefs for {len(shortlist)} shortlisted job(s)...")
         shortlist = screener.enrich_company_briefs(shortlist, exa_key)
 
     # ── 7d. Executive summary ─────────────────────────────────────────────────
     briefing = screener.summarise_shortlist(shortlist, client) if shortlist else ""
 
-    # ── 8. Prepare applications (optional — controlled by config.auto_prepare) ─
+    # ── 8. Prepare applications (optional - controlled by config.auto_prepare) ─
     # Resume tailoring and cover-letter drafting live in a private companion module
     # (they hold personal resume content), so the public pipeline stops at the shortlist.
 
@@ -206,17 +203,21 @@ def run(live: bool = False):
     if shortlist:
         notifier.send_shortlist(shortlist, config, briefing=briefing)
     else:
-        log.info("Shortlist empty — no email sent.")
+        log.info("Shortlist empty - no email sent.")
 
     log.info(f"Done. {len(shortlist)} job(s) in shortlist.")
 
 
-if __name__ == "__main__":
+def main():
     parser = argparse.ArgumentParser(description="AI Job Search Loop")
     parser.add_argument(
         "--live",
         action="store_true",
-        help="Live session mode: scouts only, no API calls, outputs live_jobs.json for Claude to screen interactively",
+        help="Collect and deduplicate only. No LLM calls, no email. Writes live_jobs.json",
     )
     args = parser.parse_args()
     run(live=args.live)
+
+
+if __name__ == "__main__":
+    main()

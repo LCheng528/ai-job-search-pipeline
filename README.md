@@ -30,14 +30,36 @@ flowchart LR
 
 | Stage | File | What it does |
 |---|---|---|
-| Collect | `scout.py` | Queries each enabled source and maps every ad to one schema. Drops category pages and ads with no company. |
-| Deduplicate | `orchestrator.py`, `state.py` | Gives each ad a stable ID from a hash of source and URL, and drops anything seen before any paid API call. |
-| Filter | `screener.py` | Sends ads in batches of 10 to a small model that returns PASS or DROP against rules in `config.json` (for example PhD only, wrong location, ongoing full-time). |
-| Score | `screener.py` | Sends survivors in batches of 8 to a stronger model that returns a score, a reason and an eligibility flag as JSON. |
-| Notify | `notifier.py` | Adds a short company brief to each shortlisted role and emails the list. |
-| Learn | `keyword_generator.py` | Records found, passed and shortlisted counts for each of 54 search keyword clusters and refreshes the search terms weekly, favouring the ones that produce shortlisted roles. |
+| Collect | `job_pipeline/scout.py` | Queries each enabled source and maps every ad to one schema. Drops category pages and ads with no company. |
+| Deduplicate | `job_pipeline/orchestrator.py`, `job_pipeline/state.py` | Gives each ad a stable ID from a hash of source and URL, and drops anything seen before any paid API call. |
+| Filter | `job_pipeline/screener.py` | Sends ads in batches of 10 to a small model that returns PASS or DROP against rules in `config.json` (for example PhD only, wrong location, ongoing full-time). |
+| Score | `job_pipeline/screener.py` | Sends survivors in batches of 8 to a stronger model that returns a score, a reason and an eligibility flag as JSON. |
+| Notify | `job_pipeline/notifier.py` | Adds a short company brief to each shortlisted role and emails the list. |
+| Learn | `job_pipeline/keyword_generator.py` | Records found, passed and shortlisted counts for each of 54 search keyword clusters and refreshes the search terms weekly, favouring the ones that produce shortlisted roles. |
 
 Sources, searches, filters, profile and models all live in `config.json`, so changing targets never means changing code.
+
+## Project structure
+
+```
+ai-job-search-pipeline/
+├── job_pipeline/
+│   ├── __main__.py            entry point for python -m job_pipeline
+│   ├── orchestrator.py        runs the stages in order
+│   ├── scout.py               collects ads from each source
+│   ├── screener.py            LLM filter and scoring
+│   ├── notifier.py            shortlist email
+│   ├── keyword_generator.py   weekly search term refresh
+│   ├── state.py               seen-ad IDs
+│   └── add_job.py             adds a manually found ad
+├── tests/
+│   └── test_pipeline.py
+├── .github/workflows/tests.yml   runs the tests on every push
+├── config.example.json
+├── manual_inbox.example.json
+├── .env.example
+└── requirements.txt
+```
 
 ## Design decisions
 
@@ -61,15 +83,15 @@ cp config.example.json config.json            # profile, searches and filters
 cp .env.example .env                          # API keys
 cp manual_inbox.example.json manual_inbox.json
 
-python3 orchestrator.py --live   # collect and deduplicate only, no LLM calls
-python3 orchestrator.py          # full run: filter, score, email
-python3 test_pipeline.py         # tests for IDs, filters, parsing and state
+python -m job_pipeline --live    # collect and deduplicate only, no LLM calls
+python -m job_pipeline           # full run: filter, score, email
+python -m pytest -q              # tests for IDs, filters, parsing and state
 ```
 
 To add an ad found elsewhere, such as a newsletter or referral, to the next run:
 
 ```bash
-python3 add_job.py --company "Example" --role "AI Intern" --url "https://..." --type internship
+python -m job_pipeline.add_job --company "Example" --role "AI Intern" --url "https://..." --type internship
 ```
 
 ## Stack

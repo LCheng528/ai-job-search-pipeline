@@ -1,10 +1,10 @@
 """
-keyword_generator.py — AI-driven search keyword generation.
+AI-driven search keyword generation.
 
 Runs on a separate cadence (default: every 7 days). Uses Sonnet to reason over:
   1. The candidate's profile (target roles, skills, visa)
   2. Live market signals (broad Adzuna scan of what's currently posted)
-  3. Past shortlist history (what scored 7+ before — positive signal)
+  3. Past shortlist history (what scored 7+ before - positive signal)
   4. Search performance (which clusters produced signal vs noise)
   5. Calendar/season context (intern season, grad season, term dates)
   6. Static clusters already in config (to complement, not duplicate)
@@ -23,7 +23,7 @@ import requests
 
 log = logging.getLogger(__name__)
 
-STATE_DIR = Path(__file__).parent / "state"
+STATE_DIR = Path(__file__).resolve().parent.parent / "state"
 GENERATED_FILE = STATE_DIR / "generated_keywords.json"
 PERFORMANCE_FILE = STATE_DIR / "search_performance.json"
 HISTORY_FILE = STATE_DIR / "shortlist_history.json"
@@ -33,7 +33,7 @@ You are a job search strategist generating keyword clusters for an automated job
 The scraper queries the Adzuna AU API (aggregates SEEK + Indeed + more) with each keyword string.
 
 GOAL: Maximum recall of relevant AI/ML opportunities in Sydney that the candidate can work in.
-Think broadly — the filter and scoring stages handle precision; your job is coverage.
+Think broadly - the filter and scoring stages handle precision; your job is coverage.
 A missed opportunity is worse than a false positive.
 
 You receive:
@@ -44,12 +44,12 @@ You receive:
 - Static clusters already configured (complement these, don't duplicate)
 
 Factors to reason about when choosing keywords:
-- Job type diversity: not only "intern" — include graduate, casual, part-time, contractor, associate
+- Job type diversity: not only "intern" - include graduate, casual, part-time, contractor, associate
 - Company size diversity: include startup, SME, and scale-up keywords alongside big-company terms
 - Skill-based clusters: e.g. "PyTorch engineer Sydney", "recommender systems engineer" may surface niche roles
 - Role-adjacent clusters: product AI, AI ops, data science may catch roles that suit the profile
 - Seasonal opportunism: if it's Sep-Nov, lean into intern/grad program language
-- What's trending in the market snapshot — if a role type keeps appearing, it's worth a cluster
+- What's trending in the market snapshot - if a role type keeps appearing, it's worth a cluster
 - Negative learning: if a cluster consistently produces noise, drop or modify it
 
 Output a JSON array of 8-12 search objects. Each:
@@ -57,7 +57,7 @@ Output a JSON array of 8-12 search objects. Each:
   "job_type": "internship" | "parttime" | "contract" | "casual" | "" (empty = all types)
   "reason": one sentence why this cluster covers useful ground right now
 
-Reply with a JSON array only — no prose, no markdown fences.\
+Reply with a JSON array only - no prose, no markdown fences.\
 """
 
 
@@ -65,30 +65,30 @@ def _season_note(today: date) -> str:
     m = today.month
     if m in (9, 10, 11):
         return (
-            "September–November: prime summer internship application season. "
-            "Major companies open Dec–Feb intern programs now. "
-            "Emphasise 'intern', 'graduate program', 'summer 2026' keywords."
+            "September-November: prime summer internship application season. "
+            "Major companies open Dec-Feb intern programs now. "
+            "Emphasise 'intern', 'graduate program', 'summer internship' keywords."
         )
     if m in (12, 1, 2):
         return (
-            "December–February: UNSW summer break — full-time intern programs running. "
-            "No hour cap applies. Also target ongoing part-time and contractor roles starting soon."
+            "December-February: university summer break, full-time intern programs running. "
+            "Also target ongoing part-time and contractor roles starting soon."
         )
     if m in (3, 4):
         return (
-            "March–April: UNSW Term 1 in session. 48hrs/fortnight cap applies. "
+            "March-April: university term in session. "
             "Focus on part-time, casual, and remote contractor clusters. "
             "Some winter intern programs (July start) begin opening applications."
         )
     if m in (5, 6):
         return (
-            "May–June: approaching mid-year break. Winter intern programs (June–July start) opening. "
+            "May-June: approaching mid-year break. Winter intern programs (June-July start) opening. "
             "Part-time and contractor clusters still primary for now."
         )
     if m in (7, 8):
         return (
-            "July–August: UNSW mid-year break. Short-term winter internships may be running. "
-            "Approaching summer intern season — some companies open applications early (August). "
+            "July-August: university mid-year break. Short-term winter internships may be running. "
+            "Approaching summer intern season - some companies open applications early (August). "
             "Good time to cast a wide net across all job types."
         )
     return ""
@@ -150,16 +150,16 @@ def generate(config: dict, state: dict, client) -> list:
     market = _market_sample(config)
 
     good = [
-        f'"{k}" → {v["shortlisted"]} shortlisted from {v["total_found"]} found'
+        f'"{k}" -> {v["shortlisted"]} shortlisted from {v["total_found"]} found'
         for k, v in perf.items() if v.get("shortlisted", 0) > 0
     ]
     noise = [
-        f'"{k}" → 0 shortlisted from {v["total_found"]} found'
+        f'"{k}" -> 0 shortlisted from {v["total_found"]} found'
         for k, v in perf.items()
         if v.get("shortlisted", 0) == 0 and v.get("total_found", 0) > 4
     ]
     recent_hits = [
-        f"{j['company']} — {j['title']} (score {j['score']}/10, found via \"{j.get('keyword_cluster','')}\")"
+        f"{j['company']} - {j['title']} (score {j['score']}/10, found via \"{j.get('keyword_cluster','')}\")"
         for j in history[-20:]
     ]
 
@@ -218,7 +218,7 @@ Generate 8-12 diverse keyword clusters."""
         return searches
 
     except Exception as e:
-        log.warning(f"Keyword generation failed: {e} — orchestrator will use static searches only.")
+        log.warning(f"Keyword generation failed: {e} - orchestrator will use static searches only.")
         return []
 
 
@@ -229,7 +229,7 @@ def load_valid() -> list:
         return []
     expires = data.get("expires_at", "")
     if expires and date.fromisoformat(expires) < date.today():
-        log.info("Generated keywords expired — refresh due.")
+        log.info("Generated keywords expired - refresh due.")
         return []
     searches = data.get("searches", [])
     log.info(f"Loaded {len(searches)} generated keyword clusters (valid until {expires}).")

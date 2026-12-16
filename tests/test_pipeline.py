@@ -1,16 +1,17 @@
 """Tests for the deterministic parts of the pipeline (no network, no API calls).
 
-Run: python3 -m pytest -q   (or: python3 test_pipeline.py)
+Run from the repo root: python -m pytest -q   (or: python tests/test_pipeline.py)
 """
 import sys
 import types
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # so the script form finds job_pipeline
 
 # screener imports the Anthropic SDK at module level; the pure helpers don't need it
 sys.modules.setdefault("anthropic", types.SimpleNamespace(Anthropic=object))
 
-import scout
-import screener
-import state
+from job_pipeline import scout, screener, state
 
 
 def test_ids_are_stable_and_case_insensitive():

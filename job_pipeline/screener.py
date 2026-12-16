@@ -1,15 +1,15 @@
 """
-screener.py — two-phase AI screening using the Anthropic API.
+Two-phase AI screening using the Anthropic API.
 
 Phase 1 (filter): Claude Haiku classifies each job PASS/DROP against hard rules.
-  Batched 10 at a time — cheap and fast.
+  Batched 10 at a time - cheap and fast.
 
-Phase 2 (score): Claude Haiku scores each PASS job 1–10 against the candidate profile in config.json.
+Phase 2 (score): Claude Haiku scores each PASS job 1-10 against the candidate profile in config.json.
   Returns score, why_fits, visa_status, angle for each shortlisted job.
 
 Model routing is read from config.screener:
-  model_for_bulk_filter  → Haiku (default)
-  model_for_scoring      → Haiku or Sonnet (configurable)
+  model_for_bulk_filter  -> Haiku (default)
+  model_for_scoring      -> Haiku or Sonnet (configurable)
 """
 import json
 import logging
@@ -19,16 +19,16 @@ import anthropic
 
 log = logging.getLogger(__name__)
 
-# ── System prompts (static — eligible for prompt caching) ────────────────────
+# ── System prompts (static - eligible for prompt caching) ────────────────────
 
 _FILTER_SYSTEM = """\
 You are a strict job eligibility classifier. Classify each job as PASS or DROP.
 DROP if ANY rule below is violated. PASS otherwise.
-Reply with a JSON array only — no prose, no markdown fences.
+Reply with a JSON array only - no prose, no markdown fences.
 
 Rules:
 {block_rules}
-- Job explicitly requires a PhD or doctoral degree. Roles marked "(PhD)" in the title are PhD-only — DROP. Roles marked "(BS/MS)" are fine — PASS.
+- Job explicitly requires a PhD or doctoral degree. Roles marked "(PhD)" in the title are PhD-only - DROP. Roles marked "(BS/MS)" are fine - PASS.
 - Job is a formal Honours program or requires an Honours degree.
 
 Output schema (one object per input job):
@@ -50,7 +50,7 @@ IMPORTANT scoring rules:
 - Any AI-related role is top tier, including AI combined with another field.
 - Plain software engineering, data analyst or general IT roles with no AI focus are second tier: score them at most 6.
 - Score ≤ 6 means not worth the candidate's time.
-Reply with a JSON array only — no prose, no markdown fences.
+Reply with a JSON array only - no prose, no markdown fences.
 
 For skills_order: rank these five keywords by relevance to this role, comma-separated: AI, Programming, Software, Tools, Languages.
 For projects_first: write "recommender" for ML/AI/data roles, "quiz" for SWE/backend/platform roles.
@@ -71,7 +71,7 @@ Output schema (one object per input job, all values are strings or integers):
 _SUMMARY_SYSTEM = """\
 Write a 2-3 sentence briefing for the candidate about their job shortlist this run.
 Name the standout role first. Flag any important caveats (visa CHECK, seniority mismatch, deadline urgency).
-Be direct — write like a smart recruiter friend texting them, not a formal report.\
+Be direct - write like a smart recruiter friend texting them, not a formal report.\
 """
 
 
@@ -136,9 +136,9 @@ def filter_jobs(jobs: list, config: dict, client: anthropic.Anthropic) -> list:
                 if verdict.get("decision") == "PASS":
                     passed.append(j)
                 else:
-                    log.info(f"  DROP: {j['company']} — {j['title']}  ({verdict.get('reason', '')})")
+                    log.info(f"  DROP: {j['company']} - {j['title']}  ({verdict.get('reason', '')})")
         except Exception as e:
-            log.warning(f"Filter batch error: {e} — passing chunk through as-is")
+            log.warning(f"Filter batch error: {e} - passing chunk through as-is")
             passed.extend(chunk)
 
     log.info(f"Filter: {len(passed)}/{len(jobs)} jobs passed.")
@@ -148,7 +148,7 @@ def filter_jobs(jobs: list, config: dict, client: anthropic.Anthropic) -> list:
 # ── Phase 2: Score ────────────────────────────────────────────────────────────
 
 def score_jobs(jobs: list, config: dict, client: anthropic.Anthropic) -> list:
-    """Score jobs 1–10. Returns only those above min_relevance_score."""
+    """Score jobs 1-10. Returns only those above min_relevance_score."""
     if not jobs:
         return []
 
@@ -181,7 +181,7 @@ def score_jobs(jobs: list, config: dict, client: anthropic.Anthropic) -> list:
             for r in _parse_json_array(resp.content[0].text):
                 scores[r["id"]] = r
         except Exception as e:
-            log.warning(f"Scoring batch failed: {e} — skipping chunk")
+            log.warning(f"Scoring batch failed: {e} - skipping chunk")
 
     shortlist = []
     for j in jobs:
@@ -189,9 +189,9 @@ def score_jobs(jobs: list, config: dict, client: anthropic.Anthropic) -> list:
         sc = s.get("score", 0)
         if sc > min_score:
             shortlist.append({**j, **s})
-            log.info(f"  SHORTLIST {sc}/10: {j['company']} — {j['title']}")
+            log.info(f"  SHORTLIST {sc}/10: {j['company']} - {j['title']}")
         else:
-            log.info(f"  score {sc}/10 (below {min_score}): {j['company']} — {j['title']}")
+            log.info(f"  score {sc}/10 (below {min_score}): {j['company']} - {j['title']}")
 
     log.info(f"Scoring: {len(shortlist)} jobs shortlisted.")
     return shortlist
@@ -211,7 +211,7 @@ def enrich_jobs(jobs: list, api_key: str, max_fetches: int = 30) -> list:
     try:
         from firecrawl import FirecrawlApp
     except ImportError:
-        log.warning("firecrawl-py not installed — skipping enrichment. Run: pip install firecrawl-py")
+        log.warning("firecrawl-py not installed - skipping enrichment. Run: pip install firecrawl-py")
         return jobs
 
     app = FirecrawlApp(api_key=api_key)
@@ -220,7 +220,7 @@ def enrich_jobs(jobs: list, api_key: str, max_fetches: int = 30) -> list:
 
     for i, job in enumerate(enriched):
         if fetches >= max_fetches:
-            log.info(f"Firecrawl: hit cap of {max_fetches} fetches — remaining jobs scored on short summary.")
+            log.info(f"Firecrawl: hit cap of {max_fetches} fetches - remaining jobs scored on short summary.")
             break
         source = job.get("source", "")
         summary = job.get("summary", "")
@@ -236,7 +236,7 @@ def enrich_jobs(jobs: list, api_key: str, max_fetches: int = 30) -> list:
             if text:
                 enriched[i] = {**job, "summary": text}
                 fetches += 1
-                log.info(f"Firecrawl enriched: {job.get('company')} — {job.get('title')} ({len(text)} chars)")
+                log.info(f"Firecrawl enriched: {job.get('company')} - {job.get('title')} ({len(text)} chars)")
         except Exception as e:
             log.debug(f"Firecrawl fetch failed [{url[:60]}]: {e}")
 
@@ -256,7 +256,7 @@ def enrich_company_briefs(shortlist: list, exa_key: str) -> list:
     try:
         from exa_py import Exa
     except ImportError:
-        log.warning("exa-py not installed — skipping company briefs. Run: pip install exa-py")
+        log.warning("exa-py not installed - skipping company briefs. Run: pip install exa-py")
         return shortlist
 
     exa = Exa(api_key=exa_key)
@@ -300,11 +300,11 @@ def enrich_company_briefs(shortlist: list, exa_key: str) -> list:
 
 
 def summarise_shortlist(shortlist: list, client: anthropic.Anthropic) -> str:
-    """Generate a 2-3 sentence briefing on the shortlist. Uses Haiku — cheap."""
+    """Generate a 2-3 sentence briefing on the shortlist. Uses Haiku - cheap."""
     if not shortlist:
         return ""
     lines = [
-        f"- {j['company']} — {j['title']} (score {j.get('score','?')}/10, visa {j.get('visa_status','?')}): {j.get('why_fits','')}"
+        f"- {j['company']} - {j['title']} (score {j.get('score','?')}/10, visa {j.get('visa_status','?')}): {j.get('why_fits','')}"
         for j in shortlist
     ]
     try:
